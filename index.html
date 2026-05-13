@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LayerLock</title>
+  <meta name="description" content="Advanced encryption platform with ML-powered algorithm detection. Secure text and file encryption with AES, RSA, DES, steganography and more." />
+  <meta name="author" content="Lovable" />
+  <meta property="og:title" content="eed02309-e94b-4508-b424-b927b73fa1fd" />
+  <meta property="og:description" content="Lovable Generated Project" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@lovable_dev" />
+  <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+  <style>
+    /* Avatar styling */
+    #ciphyAvatar {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      cursor: pointer;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(0,200,255,0.25);
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.06), transparent);
+    }
+    #ciphyAvatar img { width: 86%; height: 86%; border-radius: 50%; object-fit: cover; }
+
+    /* Keep chat window in layout but invisible */
+  #aiBotWindow.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+ }  
+
+#aiBotWindow {
+  transition: opacity 0.25s ease;
+}
+
+    #ciphyGlow {
+      position: absolute;
+      width: 120%;
+      height: 120%;
+      top: -10%;
+      left: -10%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,220,255,0.28), rgba(0,150,255,0.06) 60%, transparent 70%);
+      filter: blur(12px);
+      animation: glow 2.4s infinite alternate;
+      z-index: 1;
+    }
+    @keyframes glow { from { transform: scale(1); opacity:0.7; } to { transform: scale(1.18); opacity:1; } }
+
+    /* Popup styling */
+    #ciphyPopup {
+      position: fixed;
+      bottom: 104px;
+      right: 12px;
+      width: 220px;
+      padding: 10px 12px;
+      background: #2E8B57;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    #popupCloseBtn { margin-left:auto; cursor:pointer; color:#666; font-weight:700; }
+
+    /* Chat window styling */
+    #aiBotWindow {
+      display: none;
+      position: fixed;
+      bottom: 110px;
+      right: 20px;
+      width: 340px;
+      height: 430px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+      border:1px solid rgba(0,0,0,0.06);
+      flex-direction: column;
+      z-index: 99997;
+      display: flex;
+      overflow: hidden;
+      color: black;
+    }
+
+    .ai-header {
+      background:#0b1e33; color:#fff; padding:12px; display:flex; align-items:center; gap:10px; font-weight:700;
+    }
+    .ai-header img { width:36px;height:36px;border-radius:50%;box-shadow:0 0 10px rgba(0,200,255,0.25); }
+
+    #aiChatLog {
+      flex:1;
+      padding:12px;
+      font-size:14px;
+      background:white;
+      overflow-y:auto;
+      scroll-behavior:smooth;
+      word-break:break-word;
+      white-space: pre-wrap; /* preserve line breaks */
+      color: black;
+    }
+
+    .ai-input-wrap {
+      display:flex;
+      gap:0;
+      border-top:1px solid #e6e9ee;
+      padding:8px;
+      background:#0b1e33;
+    }
+    #aiInput { flex:1; padding:10px; font-size:14px; border:none; outline:none; }
+    #aiSendBtn { background:#0b1e33; color:#fff; border:none; padding:10px 14px; border-radius:6px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+
+  <!-- Avatar -->
+  <div id="ciphyAvatar">
+    <div id="ciphyGlow"></div>
+    <img src="/public/ciphy-avatar.png" alt="Ciphy avatar">
+  </div>
+
+  <!-- Popup -->
+  <div id="ciphyPopup">
+    <div><p>Hi, I'm Ciphy</p><p>how may I help you?</p></div>
+    <div id="popupCloseBtn">✖</div>
+  </div>
+
+  <!-- Chat window -->
+  <div id="aiBotWindow">
+    <div class="ai-header">
+      <img src="/public/ciphy-avatar.png" alt="Ciphy avatar small">
+      <div>Ciphy</div>
+    </div>
+    <div id="aiChatLog"></div>
+    <div class="ai-input-wrap">
+      <input id="aiInput" type="text" placeholder="Ask about encryption..." />
+      <button id="aiSendBtn">Send</button>
+    </div>
+  </div>
+
+  <script>
+    // Elements
+    const avatar = document.getElementById('ciphyAvatar');
+    const popup = document.getElementById('ciphyPopup');
+    const popupClose = document.getElementById('popupCloseBtn');
+    const aiWindow = document.getElementById('aiBotWindow');
+    const sendBtn = document.getElementById('aiSendBtn');
+    const input = document.getElementById('aiInput');
+    const chatLog = document.getElementById('aiChatLog');
+
+    // Scroll helper
+    function scrollChat() {
+      requestAnimationFrame(() => {
+        chatLog.scrollTop = chatLog.scrollHeight;
+      });
+    }
+
+    // Append message
+    function appendMessage(who, text) {
+      const el = document.createElement('div');
+      el.style.margin = '8px 0';
+      el.style.whiteSpace = 'pre-wrap';
+      el.innerHTML = `<strong>${who}:</strong> ${text}`;
+      chatLog.appendChild(el);
+      scrollChat();
+    }
+
+    // Send message
+    async function sendAIMessage() {
+      const msg = input.value.trim();
+      if(!msg) return;
+
+      appendMessage('You', msg);
+      input.value='';
+
+      const placeholder = document.createElement('div');
+      placeholder.style.margin='8px 0';
+      placeholder.style.whiteSpace='pre-wrap';
+      placeholder.innerHTML = `<strong>Ciphy:</strong> …thinking…`;
+      chatLog.appendChild(placeholder);
+      scrollChat();
+
+      const reply = await sendToAI(msg);
+      placeholder.innerHTML = `<strong>Ciphy:</strong> ${reply}`;
+      scrollChat();
+    }
+
+    /// Avatar toggles chat window visibility safely (scroll will always work)
+    avatar.addEventListener("click", () => {
+     if (popup) popup.style.display = "none";
+
+    aiWindow.classList.toggle("hidden");
+
+  // When it becomes visible → scroll to bottom + focus input
+    if (!aiWindow.classList.contains("hidden")) {
+      requestAnimationFrame(() => scrollChat());
+      input.focus();
+    }
+  });
+
+    // Close popup
+    popupClose.addEventListener('click', ()=>popup.style.display='none');
+
+    // Button & Enter key
+    sendBtn.addEventListener('click', sendAIMessage);
+    input.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); sendAIMessage(); } });
+
+    // Initial popup display
+    if(popup) popup.style.display='flex';
+
+    // AI API function
+    async function sendToAI(message){
+      try{
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions",{
+          method:"POST",
+          headers:{
+            "Content-Type":"application/json",
+            "Authorization":"api"
+          },
+          body:JSON.stringify({
+            model:"llama-3.1-8b-instant",
+            temperature:0.6,
+            messages:[
+              {role:"system", content:"You are Ciphy, a cybersecurity AI assistant specializing in encryption strategy."},
+              {role:"user", content:message}
+            ]
+          })
+        });
+        const data = await res.json();
+        return data.choices?.[0]?.message?.content || "AI Error: No response.";
+      }catch(err){ return "AI Error: "+err.message; }
+    }
+  window.addEventListener("DOMContentLoaded", () => {
+  aiWindow.classList.add("hidden"); // Hidden but still in layout
+});
+  </script>
+</body>
+</html>
